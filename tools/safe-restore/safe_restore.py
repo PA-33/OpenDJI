@@ -120,7 +120,7 @@ class Map:
         """Full read (selftest/offline + small partitions)."""
         if self.mapdir is not None:
             return (self.mapdir / f"{name}.img").read_bytes()
-        return adb_out(self.adb, f"dd if={self._node(name)} bs=4M")
+        return adb_out(self.adb, f"cat {self._node(name)}")
 
     def read_stream(self, name: str):
         """Streaming read generator (host-side hashing, live mode)."""
@@ -134,7 +134,7 @@ class Map:
                     yield chunk
             return
         node = self._node(name)
-        proc = subprocess.Popen(self.adb + ["exec-out", f"dd if={node} bs=4M"],
+        proc = subprocess.Popen(self.adb + ["exec-out", f"cat {node}"],
                                 stdout=subprocess.PIPE)
         assert proc.stdout is not None
         try:
@@ -156,7 +156,7 @@ class Map:
         subprocess.run(self.adb + ["push", str(src_host), remote],
                        capture_output=True, check=True, timeout=1800)
         out = adb_line(self.adb,
-                       f"dd if={remote} of={self._node(name)} bs=4M conv=fsync")
+                       f"dd if={remote} of={self._node(name)} bs=1048576 conv=fsync")
         adb_line(self.adb, f"sync; rm -f {remote}")
         if "records in" not in out and "+" not in out:
             raise RuntimeError(f"dd write output unexpected for {name}: {out!r}")
